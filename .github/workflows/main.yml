@@ -24,6 +24,17 @@ jobs:
           L=$(find . -name launcher.py -not -path "./.git/*" | head -1)
           if [ -z "$L" ]; then echo "::error::launcher.py is not in the repository - upload it"; exit 1; fi
           D=$(dirname "$L"); echo "APPDIR=$D" >> "$GITHUB_ENV"; echo "App files found in: $D"; ls -R "$D"
+          mkdir -p "$D/web"
+          for f in app.js index.html win.html; do                     # screens uploaded without the web folder
+            if [ ! -f "$D/web/$f" ]; then
+              S=$(find . -name "$f" -not -path "./.git/*" -not -path "*/web/*" | head -1)
+              if [ -n "$S" ]; then cp "$S" "$D/web/$f"; echo "using $S as web/$f"; fi
+            fi
+          done
+          if [ ! -f "$D/web/win.html" ] && [ -f "$D/web/index.html" ] && [ -f "$D/prepare_web.py" ]; then
+            (cd "$D" && python3 -c "import prepare_web as p; h=open('web/index.html',encoding='utf-8').read(); t='<script src=\"app.js\"></script>'; assert t in h; open('web/win.html','w',encoding='utf-8').write(h.replace(t,p.BRIDGE))") \
+              && echo "built web/win.html from web/index.html"
+          fi
           for f in launcher.py tradier.ico web/win.html web/app.js web/index.html; do
             [ -f "$D/$f" ] || { echo "::error::missing file: $f (upload it next to launcher.py)"; exit 1; }
           done
@@ -56,6 +67,17 @@ jobs:
           L=$(find . -name launcher.py -not -path "./.git/*" | head -1)
           if [ -z "$L" ]; then echo "::error::launcher.py is not in the repository - upload it"; exit 1; fi
           D=$(dirname "$L"); echo "APPDIR=$D" >> "$GITHUB_ENV"; echo "App files found in: $D"; ls -R "$D"
+          mkdir -p "$D/web"
+          for f in app.js index.html win.html; do                     # screens uploaded without the web folder
+            if [ ! -f "$D/web/$f" ]; then
+              S=$(find . -name "$f" -not -path "./.git/*" -not -path "*/web/*" | head -1)
+              if [ -n "$S" ]; then cp "$S" "$D/web/$f"; echo "using $S as web/$f"; fi
+            fi
+          done
+          if [ ! -f "$D/web/win.html" ] && [ -f "$D/web/index.html" ] && [ -f "$D/prepare_web.py" ]; then
+            (cd "$D" && python3 -c "import prepare_web as p; h=open('web/index.html',encoding='utf-8').read(); t='<script src=\"app.js\"></script>'; assert t in h; open('web/win.html','w',encoding='utf-8').write(h.replace(t,p.BRIDGE))") \
+              && echo "built web/win.html from web/index.html"
+          fi
           for f in launcher.py tradier.ico web/win.html web/app.js web/index.html; do
             [ -f "$D/$f" ] || { echo "::error::missing file: $f (upload it next to launcher.py)"; exit 1; }
           done
