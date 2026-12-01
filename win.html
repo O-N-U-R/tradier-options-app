@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tradier Options (Windows)</title>
+<style>
+:root {
+  --bg: #0b0d12; --panel: #12151d; --cell: #0f1218; --gold: #f2c94c; --gold2: #b8932a; --gold3: #ffd75e;
+  --txt: #e6e1d3; --dim: #8f8a7c; --green: #3fd47a; --red: #ff5c5c; --blue: #6fd3ff; --orange: #ffb86b;
+  --buy: #1d5c38; --buy2: #26794a; --sell: #7a2525; --mkt: #a27d1c; --cus: #2b3550;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--txt);
+  font: 13px/1.25 "Roboto Mono", "DejaVu Sans Mono", ui-monospace, monospace; }
+body { padding-bottom: 64px; }
+.pos { color: var(--green); } .neg { color: var(--red); } .dim { color: var(--dim); } .gold { color: var(--gold); }
+b { font-weight: 700; }
+
+/* ---------- header (always visible) ---------- */
+#hdr { position: sticky; top: 0; z-index: 20; background: var(--panel); border-bottom: 1px solid var(--gold2); padding: 6px 8px 5px; }
+.row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pill { padding: 2px 7px; border-radius: 4px; font-weight: 700; font-size: 12px; }
+.pill.ok { background: var(--green); color: #0b0d12; }
+.pill.stale { background: var(--gold); color: #0b0d12; }
+.pill.down { background: #c0392b; color: #fff; }
+.pill.chk { border: 1px solid var(--gold); color: var(--gold); }
+#mode { font-weight: 700; }
+#acct { color: var(--dim); font-size: 12px; }
+#armwrap { margin-left: auto; display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--gold); }
+.switch { width: 46px; height: 26px; border-radius: 13px; background: #2a2e38; border: 2px solid var(--gold2); position: relative; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #8f8a7c; transition: .15s; }
+.switch.on { background: #1d5c38; border-color: var(--green); }
+.switch.on::after { left: 22px; background: var(--green); }
+#bal { font-size: 11.5px; margin-top: 4px; color: var(--dim); }
+#bal span b { color: var(--txt); }
+#bal .bp { color: var(--gold); } #bal .sbp { color: var(--blue); }
+#pnl { font-size: 12px; margin-top: 3px; }
+#err { color: var(--red); font-weight: 700; font-size: 12px; margin-top: 3px; display: none; }
+
+/* ---------- boxes / inputs: yellow outline + label ---------- */
+.box { position: relative; border: 1.5px solid var(--gold2); border-radius: 7px; padding: 9px 8px 5px; background: var(--cell); }
+.box > label { position: absolute; top: -8px; left: 8px; padding: 0 4px; background: var(--bg); color: var(--gold);
+  font-size: 11px; font-weight: 700; }
+.box input { width: 100%; background: transparent; border: none; outline: none; color: #fff;
+  font: 16px "Roboto Mono", monospace; padding: 2px 0; }
+.box:focus-within { border-color: var(--gold3); background: #161a22; }
+.box.disabled { opacity: .45; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: 1.1fr .55fr 1.2fr; gap: 8px; align-items: stretch; }
+section { padding: 10px 8px 4px; }
+.sectitle { color: var(--gold); font-weight: 700; margin: 4px 0 6px; }
+
+/* ---------- buttons ---------- */
+button { font: 700 14px "Roboto Mono", monospace; border: none; border-radius: 7px; color: #fff; padding: 12px 4px; }
+button:active { filter: brightness(1.35); }
+.btn-ghost { background: #232837; color: var(--txt); border: 1.5px solid var(--gold2); }
+.tradebtns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
+.tradebtns.two { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+.b-buy { background: var(--buy); } .b-sell { background: var(--sell); }
+.b-bmkt { background: var(--mkt); color: #0b0d12; } .b-smkt { background: #c0392b; }
+.b-cus { background: var(--cus); }
+button.confirm { outline: 3px solid var(--gold3); outline-offset: 1px; animation: blink .5s infinite alternate; }
+@keyframes blink { from { filter: brightness(1); } to { filter: brightness(1.5); } }
+button[disabled] { opacity: .4; }
+
+/* ---------- chain ---------- */
+.expbar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.expbar button { padding: 8px 14px; }
+#explabel { flex: 1; text-align: center; font-weight: 700; }
+#und { margin-top: 8px; font-weight: 700; color: var(--gold); font-size: 13px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; border: 1.5px solid var(--gold2); border-radius: 8px; overflow: hidden; }
+.seg div { text-align: center; padding: 9px; font-weight: 700; color: var(--dim); }
+.seg div.on.c { background: #163d27; color: var(--green); }
+.seg div.on.p { background: #3d1616; color: var(--red); }
+.tblbox { border: 1.5px solid var(--gold2); border-radius: 7px; margin-top: 8px; overflow: hidden; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { background: #1a1e29; color: var(--gold); text-align: right; padding: 5px 3px; font-weight: 700; }
+td { text-align: right; padding: 6px 3px; border-top: 1px solid #1a1e29; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 6px; }
+tr.itm td:first-child { color: #fff; font-weight: 700; }
+tr.otm td:first-child { color: var(--dim); }
+tr.atm td:first-child { color: #0b0d12; background: var(--gold); font-weight: 700; }
+tr.sel td { background: #5a4712 !important; color: #fff; }
+td.bid { color: var(--blue); font-weight: 700; } td.ask { color: var(--orange); font-weight: 700; }
+#order { margin-top: 10px; }
+#ordtxt { font-size: 13px; min-height: 18px; }
+
+/* ---------- positions / orders ---------- */
+.card { border: 1.5px solid var(--gold2); border-radius: 8px; padding: 8px; margin-bottom: 8px; background: var(--cell); }
+.card.sel { border-color: var(--gold3); background: #2a2410; }
+.card .l1 { display: flex; justify-content: space-between; font-weight: 700; }
+.card .l2 { display: flex; justify-content: space-between; color: var(--dim); font-size: 12px; margin-top: 4px; }
+.card .warn { color: var(--red); font-weight: 700; font-size: 12px; margin-top: 3px; }
+.pct { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 2px; }
+.pct div { text-align: center; padding: 10px 0; border: 1.5px solid var(--gold2); border-radius: 6px; font-weight: 700; color: var(--txt); background: #161a22; }
+.pct div.on { background: var(--gold); color: #0b0d12; border-color: var(--gold3); }
+.chk { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #fff; }
+.chk input { width: 22px; height: 22px; accent-color: var(--gold); }
+.big { font-size: 16px; font-weight: 700; }
+.daynav { display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; align-items: center; }
+.daynav button { padding: 10px 0; } .daynav button[disabled] { opacity: .3; }
+.dayttl { text-align: center; font-weight: 700; font-size: 15px; }
+.dayttl small { display: block; color: var(--dim); font-weight: 400; font-size: 11px; margin-top: 2px; }
+.hero { text-align: center; padding: 4px 0 2px; } .hero .n { font-size: 30px; font-weight: 700; } .hero .s { color: var(--dim); font-size: 12px; margin-top: 2px; }
+.kpis { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+.kpi { border: 1.5px solid #3a3220; border-radius: 7px; padding: 7px 6px; background: #0d1016; text-align: center; }
+.kpi .k, .strip .k { color: var(--dim); font-size: 10.5px; } .kpi .v { font-weight: 700; font-size: 14px; margin-top: 2px; }
+.strip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .strip > div { text-align: center; } .strip .v { font-weight: 700; }
+.hint { color: var(--dim); font-size: 11px; text-align: center; margin-top: 10px; }
+details summary { cursor: pointer; }
+.box table td, .box table th { padding: 5px 4px; }
+.empty { color: var(--dim); text-align: center; padding: 18px 0; }
+#log { font-size: 11.5px; max-height: 260px; overflow-y: auto; border: 1.5px solid #3a3220; border-radius: 7px; padding: 6px; background: #090b0f; }
+#log div { padding: 1px 0; }
+.st-filled { color: var(--green); } .st-rejected, .st-error { color: var(--red); } .st-canceled, .st-expired { color: var(--dim); }
+.st-open, .st-pending, .st-sending, .st-partially_filled { color: var(--gold); }
+
+/* ---------- settings ---------- */
+.set { display: grid; gap: 14px; }
+.modebtns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.modebtns button.on { background: var(--gold); color: #0b0d12; }
+.note { color: var(--dim); font-size: 11.5px; }
+
+/* ---------- bottom tabs ---------- */
+#tabs { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: var(--panel); border-top: 1.5px solid var(--gold2); z-index: 30; }
+#tabs div { text-align: center; padding: 12px 0 14px; font-weight: 700; color: var(--dim); font-size: 12px; }
+#tabs div.on { color: var(--gold); background: #1c1a12; }
+.page { display: none; } .page.on { display: block; }
+#toast { position: fixed; left: 10px; right: 10px; top: 10px; padding: 10px; border-radius: 8px; background: #232837;
+  border: 1.5px solid var(--gold3); font-weight: 700; display: none; z-index: 40; pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0,0,0,.6); }
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div class="row">
+    <span id="conn" class="pill chk">CHECKING</span>
+    <span id="mode">-</span>
+    <span id="acct"></span>
+    <div id="armwrap">ARM <div id="arm" class="switch"></div></div>
+  </div>
+  <div id="bal"></div>
+  <div id="err"></div>
+  <div id="pnl"></div>
+</div>
+
+<!-- ======================= TRADE ======================= -->
+<div class="page on" id="p-trade">
+  <section>
+    <div class="grid3">
+      <div class="box"><label>Ticker</label><input id="ticker" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
+      <button class="btn-ghost" id="load">Load</button>
+      <div class="box"><label>Position $</label><input id="usd" inputmode="numeric" data-num="int" autocomplete="off"></div>
+    </div>
+    <div class="expbar">
+      <button class="btn-ghost" id="expprev">◀</button>
+      <div id="explabel">exp -</div>
+      <button class="btn-ghost" id="expnext">▶</button>
+    </div>
+    <div id="und">-</div>
+    <div class="seg"><div id="segc" class="c on">CALLS</div><div id="segp" class="p">PUTS</div></div>
+    <div class="tblbox">
+      <table>
+        <thead><tr><th>Strike</th><th>Bid</th><th>Ask</th><th>Last</th><th>Chg</th><th>Chg%</th><th>Low</th><th>High</th></tr></thead>
+        <tbody id="chain"></tbody>
+      </table>
+    </div>
+    <div class="box" id="order"><label>Selected / order</label><div id="ordtxt">-</div></div>
+    <div class="box" style="margin-top:12px"><label>Limit $ (for CUSTOM)</label><input id="bcpx" inputmode="decimal" data-num="dec" placeholder="e.g. 1.25" autocomplete="off"></div>
+    <div class="tradebtns">
+      <button class="b-buy" data-buy="bid">BUY BID</button>
+      <button class="b-buy" data-buy="mid">BUY MID</button>
+      <button class="b-buy" data-buy="ask">BUY ASK</button>
+    </div>
+    <div class="tradebtns two">
+      <button class="b-bmkt" data-buy="mkt">BUY MKT</button>
+      <button class="b-cus" data-buy="cus">BUY CUSTOM</button>
+    </div>
+  </section>
+</div>
+
+<!-- ======================= POSITIONS ======================= -->
+<div class="page" id="p-pos">
+  <section>
+    <div class="sectitle">MY POSITIONS (this app only) - tap one, then SELL</div>
+    <div id="poslist"></div>
+    <div class="box" style="margin-top: 14px"><label>Exit size (of contracts held)</label>
+      <div class="pct" id="pct">
+        <div data-pct="25">25%</div><div data-pct="50">50%</div><div data-pct="75">75%</div>
+        <div data-pct="100" class="on">ALL</div><div data-pct="qty">QTY</div>
+      </div>
+      <div id="sellprev" class="dim" style="margin-top:7px">-</div>
+    </div>
+    <div class="grid2" style="margin-top: 14px">
+      <div class="box disabled" id="xqtybox"><label>Sell qty (QTY)</label><input id="xqty" inputmode="numeric" data-num="int" placeholder="e.g. 5" disabled></div>
+      <div class="box"><label>Limit $ (CUSTOM)</label><input id="xcpx" inputmode="decimal" data-num="dec" placeholder="e.g. 2.10"></div>
+    </div>
+    <div class="tradebtns">
+      <button class="b-sell" data-sell="bid">SELL BID</button>
+      <button class="b-sell" data-sell="mid">SELL MID</button>
+      <button class="b-sell" data-sell="ask">SELL ASK</button>
+    </div>
+    <div class="tradebtns two">
+      <button class="b-smkt" data-sell="mkt">SELL MKT</button>
+      <button class="b-cus" data-sell="cus">SELL CUSTOM</button>
+    </div>
+    <div class="sectitle" style="margin-top:18px">CLOSED TODAY</div>
+    <div id="closedlist"></div>
+  </section>
+</div>
+
+<!-- ======================= ORDERS ======================= -->
+<div class="page" id="p-ord">
+  <section>
+    <div class="sectitle">ORDERS TODAY (this app) - tap one to select</div>
+    <div id="ordlist"></div>
+    <div class="tradebtns two">
+      <button class="btn-ghost" id="cancelsel">Cancel selected</button>
+      <button class="btn-ghost" id="cancelall">Cancel ALL open</button>
+    </div>
+    <div class="sectitle" style="margin-top:16px">EVENT LOG</div>
+    <div id="log"></div>
+  </section>
+</div>
+
+<!-- ======================= FEES ======================= -->
+<div class="page" id="p-fee">
+  <section>
+    <div class="box" style="margin-top:6px"><label>Totals</label><div id="pl_totals" class="strip"></div>
+      <button class="btn-ghost" id="feerefresh" style="width:100%;margin-top:10px;padding:8px 0;font-size:12px">Refresh actual fees from Tradier</button></div>
+    <div class="daynav" style="margin-top:14px"><button class="btn-ghost" id="dayprev">◀</button>
+      <div class="dayttl" id="pl_day">-</div><button class="btn-ghost" id="daynext">▶</button></div>
+    <div class="box" style="margin-top:14px"><label>Day snapshot</label>
+      <div class="hero"><div class="n" id="pl_net">-</div><div class="s" id="pl_sub"></div></div>
+      <div id="pl_spark"></div>
+      <div class="kpis" id="pl_kpis"></div></div>
+    <div class="sectitle" style="margin-top:16px" id="pl_ttl">TRADES</div>
+    <div id="pl_trades"></div>
+    <details class="box" style="margin-top:14px"><summary class="gold" style="font-weight:700">Fee details</summary>
+      <div style="margin-top:10px" id="feesum"></div>
+      <div class="sectitle" style="margin-top:12px">BY MONTH</div><div id="feemonths"></div>
+      <div class="sectitle" style="margin-top:12px">WHOLE TRADIER ACCOUNT (all bots + desktop)</div><div id="feeacct"></div>
+      <div class="sectitle" style="margin-top:12px">FILLS (latest 40) - fee per fill</div><div id="feefills"></div>
+    </details>
+    <div class="hint">Swipe left/right on this tab to move between trading days</div>
+  </section>
+</div>
+
+<!-- ======================= SETTINGS ======================= -->
+<div class="page" id="p-set">
+  <section class="set">
+    <div><div class="sectitle">MODE</div>
+      <div class="modebtns"><button class="btn-ghost" data-mode="live">LIVE</button><button class="btn-ghost" data-mode="sandbox">SANDBOX</button><button class="btn-ghost" data-mode="demo">DEMO</button></div>
+      <div class="note" style="margin-top:6px">DEMO = simulated market and fills, no real orders.</div></div>
+    <div class="box"><label>Tradier API token</label><input id="s_token" type="password" autocomplete="off"></div>
+    <div class="box"><label>Account number</label><input id="s_acct" autocomplete="off" autocapitalize="characters"></div>
+    <div class="grid2">
+      <div class="box"><label>Commission / ct $ (Pro: 0)</label><input id="s_comm" inputmode="decimal" data-num="dec"></div>
+      <div class="box"><label>Strikes shown</label><input id="s_strikes" inputmode="numeric" data-num="int"></div>
+      <div class="box"><label>Max contracts / order</label><input id="s_maxct" inputmode="numeric" data-num="int"></div>
+      <div class="box"><label>Max $ / order</label><input id="s_maxusd" inputmode="numeric" data-num="int"></div>
+    </div>
+    <div class="note">Estimated fees until Tradier posts the actual ones = commission + pass-through fees per contract:
+      clearing $0.0775 (max $15/leg), ORF $0.02, trade reporting $0.0054; sells also SEC $0.0000206 × proceeds
+      (+ FINRA TAF $0.00279/ct from 2027). Each fee rounded up to the next penny.</div>
+    <label class="chk"><input type="checkbox" id="s_confirm"> Tap twice to confirm each order (recommended on phone)</label>
+    <label class="chk"><input type="checkbox" id="s_screen"> Keep screen on while app is open</label>
+    <button class="btn-ghost" id="s_save">Save &amp; test connection</button>
+    <div class="note" id="s_info"></div>
+  </section>
+</div>
+
+<div id="tabs">
+  <div data-tab="trade" class="on">TRADE</div>
+  <div data-tab="pos">POS</div>
+  <div data-tab="ord">ORDERS</div>
+  <div data-tab="fee">PnL</div>
+  <div data-tab="set">SETUP</div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* Windows bridge: gives the app the same window.Native the Android app has. */
+(function () {
+  let seq = 0, started = false;
+  function start() {
+    if (started || !window.pywebview || !window.pywebview.api) return; started = true;
+    pywebview.api.getAll().then(function (all) {
+      const P = all || {};
+      window.Native = {
+        getPref: (k) => P[k] || "",
+        setPref: (k, v) => { P[k] = v; pywebview.api.setPref(k, v, ++seq); },
+        getBuildConfig: () => "{}",                 // no credentials are built into the Windows app
+        http: (id, m, u, b, t) => pywebview.api.http(m, u, b, t)
+          .then((r) => window.__httpCb(id, r.status, r.body))
+          .catch((e) => window.__httpCb(id, 0, "bridge: " + e)),
+        keepScreenOn: () => {}, vibrate: () => {}, exitApp: () => pywebview.api.exit(),
+      };
+      const s = document.createElement("script"); s.src = "app.js"; document.body.appendChild(s);
+    });
+  }
+  window.addEventListener("pywebviewready", start);
+  setTimeout(start, 300); setTimeout(start, 1500);
+  document.addEventListener("keydown", (e) => {           // arrow keys page through days on the PnL tab
+    if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+    if (e.key === "ArrowLeft" && window.stepDay && document.getElementById("p-fee").classList.contains("on")) window.stepDay(-1);
+    if (e.key === "ArrowRight" && window.stepDay && document.getElementById("p-fee").classList.contains("on")) window.stepDay(1);
+  });
+})();
+</script>
+</body>
+</html>
